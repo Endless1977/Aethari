@@ -36,4 +36,6 @@ Host klikt *Host spel* en deelt de 5-letterige code; vrienden vullen die in bij 
 - `zaadschip.glb` — het zaadschip (proloog, kolonie, menu)
 - `aarde.glb` + `schild.glb` — de Aarde in het gloeiend blauwe Dyson-schild
 
-Alle andere schepen, tanks en eenheden zijn getekende vector-art. De game werkt ook zonder modellen.
+## Art (`art/`)
+Uitgesneden uit het ENDLESS art-vel: portretten (`p_*`), robots (drone, kruiper, laserbot, reparatiebot, geschutstoren, tank, piraat-jager, pyloon), bazen (Kragg, NEXUS), kolonie-gebouwen (`b_*`), transportschip en Aethari-schip. In de game geanimeerd met zweven, stappen, kantelen, terugslag en treffer-flits.
+Spelers en menselijke vijanden zijn geanimeerde figuren uit code (skelet-animatie). De game werkt ook zonder deze bestanden (valt terug op getekende vormen).
