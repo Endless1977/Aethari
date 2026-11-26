@@ -1370,11 +1370,23 @@ function sprite(n,x,y,h,o={}){const im=ART[n];if(!im)return false;const w=im.wid
  const base=o.alpha==null?1:o.alpha;cx.globalAlpha=base;if(o.add)cx.globalCompositeOperation='lighter';cx.drawImage(im,-w/2,-h*ay,w,h);
  if(o.fl){cx.globalCompositeOperation='lighter';cx.globalAlpha=base*.65;cx.drawImage(im,-w/2,-h*ay,w,h)}cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over';return true}
 const SHEETS={0:{img:'elias',cw:128,ch:112,cols:8}};
-function drawSheetChar(p,r,an,fl,alpha){const sh=SHEETS[p.role];if(!sh||!ART[sh.img])return false;const im=ART[sh.img],mv=Math.min(1,an.spd/90);
- let row,col;if(p.down){row=5;col=3}else if(fl){row=4;col=0}else if(p.dash>0){row=4;col=1}else if(an.rec>.35){row=2;col=Math.min(5,Math.floor((1-an.rec)*6))}else if(mv>.15){row=0;col=Math.floor(((an.ph%TAU)+TAU)%TAU/TAU*8)%8}else{row=3;col=Math.floor(RT*2.2)%6}
- const sc=.6;cx.save();cx.translate(r.x,r.y);cx.fillStyle='rgba(0,0,0,.32)';cx.beginPath();cx.ellipse(3,7,23,15,0,0,TAU);cx.fill();cx.rotate(p.a);cx.globalAlpha=alpha;
- const dw=sh.cw*sc,dh=sh.ch*sc;glow(ROLES[p.role].col,9);cx.drawImage(im,col*sh.cw,row*sh.ch,sh.cw,sh.ch,-dw/2,-dh/2,dw,dh);noGlow();
- if(fl){cx.globalCompositeOperation='lighter';cx.globalAlpha=alpha*.5;cx.drawImage(im,col*sh.cw,row*sh.ch,sh.cw,sh.ch,-dw/2,-dh/2,dw,dh)}
+const SHEET_OFF={};
+function sheetOffsets(sh){if(SHEET_OFF[sh.img])return SHEET_OFF[sh.img];const im=ART[sh.img];const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
+ let d;try{d=g.getImageData(0,0,c.width,c.height).data}catch(e){return SHEET_OFF[sh.img]={}}const off={},rows=Math.floor(im.height/sh.ch);
+ for(let r=0;r<rows;r++)for(let k=0;k<sh.cols;k++){let sx=0,sy=0,n=0;for(let y=0;y<sh.ch;y+=2)for(let x=0;x<sh.cw;x+=2){const a=d[((r*sh.ch+y)*c.width+k*sh.cw+x)*4+3];if(a>60){sx+=x;sy+=y;n++}}
+  off[r+','+k]=n?[sx/n-sh.cw/2,sy/n-sh.ch/2]:[0,0]}return SHEET_OFF[sh.img]=off}
+function drawSheetChar(p,r,an,fl,alpha){const sh=SHEETS[p.role];if(!sh||!ART[sh.img])return false;const im=ART[sh.img],mv=Math.min(1,an.spd/90),off=sheetOffsets(sh);
+ // kies beeld(en): [rij, kolom, gewicht]
+ let fr;if(p.down)fr=[[5,3,1]];else if(fl)fr=[[4,0,1]];else if(p.dash>0)fr=[[4,1,1]];
+ else if(an.rec>.35){const t=(1-an.rec)/.65*5,c0=Math.min(5,Math.floor(t)),f=t-c0;fr=[[2,c0,1],[2,Math.min(5,c0+1),f]]}
+ else if(mv>.15){an.wf=((an.wf||0)+FDT*(7+5*mv))%8;const c0=Math.floor(an.wf),f=an.wf-c0;fr=[[0,c0,1],[0,(c0+1)%8,f]]}
+ else fr=[[3,0,1]];
+ const sc=.6,dw=sh.cw*sc,dh=sh.ch*sc,idle=1-mv,br=1+Math.sin(RT*2.1+an.ph)*.025*idle,bob=mv*Math.abs(Math.sin((an.wf||0)*Math.PI/2))*1.2,sway=Math.sin(RT*.7)*.05*idle;
+ cx.save();cx.translate(r.x,r.y);cx.fillStyle='rgba(0,0,0,.32)';cx.beginPath();cx.ellipse(3,7,23,15,0,0,TAU);cx.fill();cx.rotate(p.a+sway);cx.translate(-an.rec*3,0);cx.scale(br+bob*.01,br);
+ glow(ROLES[p.role].col,9);
+ for(const [row,col,w] of fr){if(w<=.02)continue;const o=off[row+','+col]||[0,0];cx.globalAlpha=alpha*(fr.length>1&&w<1?w:1);cx.drawImage(im,col*sh.cw,row*sh.ch,sh.cw,sh.ch,-dw/2-o[0]*sc,-dh/2-o[1]*sc,dw,dh)}
+ noGlow();
+ if(fl){const [row,col]=fr[0],o=off[row+','+col]||[0,0];cx.globalCompositeOperation='lighter';cx.globalAlpha=alpha*.5;cx.drawImage(im,col*sh.cw,row*sh.ch,sh.cw,sh.ch,-dw/2-o[0]*sc,-dh/2-o[1]*sc,dw,dh)}
  if(an.rec>.7&&!p.down)flash(dw*.48,4,6);cx.restore();cx.globalAlpha=1;cx.globalCompositeOperation='source-over';return true}
 function shadowE(x,y,rx,ry,a=.3){cx.fillStyle=`rgba(0,0,0,${a})`;cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,TAU);cx.fill()}
 function faceR(ga){return Math.cos(ga)<0}
